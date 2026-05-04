@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Atomic Structure Visualizer</title>
+
+<style>
+    body{
+        margin:0;
+        font-family:Arial, sans-serif;
+        background:#f5f7fb;
+        color:#1f2937;
+        display:flex;
+        flex-direction:column;
+        align-items:center;
+    }
+
+    h1{
+        font-size:20px;
+        margin:14px;
+        color:#2563eb;
+    }
+
+    .panel{
+        display:flex;
+        flex-wrap:wrap;
+        justify-content:center;
+        gap:10px;
+        padding:10px;
+    }
+
+    .card{
+        background:#ffffff;
+        border:1px solid #e5e7eb;
+        border-radius:14px;
+        padding:10px;
+        min-width:120px;
+        text-align:center;
+        box-shadow:0 6px 15px rgba(0,0,0,0.05);
+    }
+
+    button{
+        background:#2563eb;
+        color:white;
+        border:none;
+        padding:6px 10px;
+        margin:3px;
+        border-radius:8px;
+        font-size:14px;
+    }
+
+    button:active{
+        transform:scale(0.95);
+    }
+
+    canvas{
+        background:#ffffff;
+        border-radius:16px;
+        box-shadow:0 8px 25px rgba(0,0,0,0.08);
+        max-width:95vw;
+        margin-top:10px;
+    }
+
+    .stats{
+        margin:10px;
+        padding:10px;
+        background:#ffffff;
+        border-radius:12px;
+        border:1px solid #e5e7eb;
+        font-size:14px;
+        text-align:center;
+        width:90%;
+        max-width:400px;
+    }
+</style>
+</head>
+
+<body>
+
+<h1>⚛ Atomic Structure Visualizer</h1>
+
+<div class="panel">
+
+    <div class="card">
+        <div>Protons</div>
+        <button onclick="change('p',-1)">-</button>
+        <span id="p">1</span>
+        <button onclick="change('p',1)">+</button>
+    </div>
+
+    <div class="card">
+        <div>Neutrons</div>
+        <button onclick="change('n',-1)">-</button>
+        <span id="n">0</span>
+        <button onclick="change('n',1)">+</button>
+    </div>
+
+    <div class="card">
+        <div>Electrons</div>
+        <button onclick="change('e',-1)">-</button>
+        <span id="e">1</span>
+        <button onclick="change('e',1)">+</button>
+    </div>
+
+</div>
+
+<div class="stats" id="info"></div>
+
+<canvas id="canvas" width="320" height="320"></canvas>
+
+<script>
+const canvas = document.getElementById("canvas");
+const ctx = canvas.getContext("2d");
+
+let state = { p:1, n:0, e:1 };
+
+function change(type,val){
+    state[type] = Math.max(0,state[type]+val);
+
+    if(type==='p' && state.e < state.p){
+        state.e = state.p;
+    }
+
+    update();
+}
+
+function shells(e){
+    let caps = [2,8,8,18];
+    let res = [];
+
+    for(let c of caps){
+        if(e<=0) break;
+        let take = Math.min(c,e);
+        res.push(take);
+        e -= take;
+    }
+    return res;
+}
+
+function draw(){
+    ctx.clearRect(0,0,canvas.width,canvas.height);
+
+    let cx = 160, cy = 160;
+
+    // nucleus (soft orange)
+    ctx.beginPath();
+    ctx.fillStyle="#f59e0b";
+    ctx.arc(cx,cy,18,0,Math.PI*2);
+    ctx.fill();
+
+    ctx.fillStyle="#1f2937";
+    ctx.font="10px Arial";
+    ctx.fillText(state.p+"p "+state.n+"n",cx-20,cy+3);
+
+    let s = shells(state.e);
+    let baseR = 40;
+
+    // shells
+    for(let i=0;i<s.length;i++){
+        let r = baseR + i*28;
+
+        ctx.beginPath();
+        ctx.strokeStyle="#cbd5e1";
+        ctx.arc(cx,cy,r,0,Math.PI*2);
+        ctx.stroke();
+
+        let count = s[i];
+
+        for(let j=0;j<count;j++){
+            let angle = (Math.PI*2/count)*j + Date.now()/900;
+
+            let ex = cx + r*Math.cos(angle);
+            let ey = cy + r*Math.sin(angle);
+
+            ctx.beginPath();
+            ctx.fillStyle="#3b82f6";
+            ctx.arc(ex,ey,4,0,Math.PI*2);
+            ctx.fill();
+        }
+    }
+
+    requestAnimationFrame(draw);
+}
+
+function update(){
+    document.getElementById("p").innerText = state.p;
+    document.getElementById("n").innerText = state.n;
+    document.getElementById("e").innerText = state.e;
+
+    let charge = state.p - state.e;
+
+    document.getElementById("info").innerHTML =
+        `Atomic Number: <b>${state.p}</b> |
+         Mass Number: <b>${state.p + state.n}</b> |
+         Charge: <b>${charge>0?"+":""}${charge}</b>`;
+}
+
+update();
+draw();
+</script>
+
+</body>
+</html>
